@@ -18,6 +18,25 @@ def create_test_cases() -> TestCase:
       "(3, 8, 9, 'three'), (4, 4, 1.5, 'four');",
       expected=ResultString.SUCCESS)
 
+  signed_group = expression_test.add_execution_group('signed literals in writes', [init_group])
+  signed_group.add_sql_instruction(
+      'CREATE TABLE exp_table(id int, col1 int, col2 int, col3 float, col4 float);',
+      expected=ResultString.SUCCESS)
+  signed_group.add_sql_instruction(
+      'INSERT INTO exp_table VALUES (2, 2, -2, 5.5, 1.0);', expected=ResultString.SUCCESS)
+  signed_group.add_sql_instruction(
+      'INSERT INTO exp_table VALUES (3, -1, 0, -1.5, 1.0), (4, 1, -3, 0.5, -2.5);',
+      expected=ResultString.SUCCESS)
+  signed_group.add_sql_instruction(
+      'UPDATE exp_table SET col2 = - 4 WHERE id = 3;', expected=ResultString.SUCCESS)
+  signed_group.add_block_sql_instruction('''
+      SELECT id, col2, col3, col4, col1-2 FROM exp_table WHERE col2 < 0 ORDER BY id;
+      id | col2 | col3 | col4 | col1-2
+      2 | -2 | 5.5 | 1 | 0
+      3 | -4 | -1.5 | 1 | -3
+      4 | -3 | 0.5 | -2.5 | -1
+  ''')
+
   projection_group = expression_test.add_execution_group('projection precedence and unary', [init_group])
   projection_group.add_block_sql_instruction('''
       SELECT id, a + 2 * 3, (a + 2) * 3, -a, b / 2 FROM expression_table ORDER BY id;

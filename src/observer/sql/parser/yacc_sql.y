@@ -180,7 +180,7 @@ UnboundAggregateExpr *create_aggregate_expression(const char *aggregate_name,
 %type <number>              type
 %type <number>              nullable
 %type <condition>           condition
-%type <value>               value
+%type <value>               value literal
 %type <number>              number
 %type <cstring>             relation
 %type <comp>                comp_op
@@ -495,6 +495,13 @@ value_list:
     }
     ;
 value:
+    literal { $$ = $1; }
+    | '-' NUMBER { $$ = new Value(static_cast<int>(-static_cast<int64_t>($2))); }
+    | '-' FLOAT { $$ = new Value(-$2); }
+    ;
+
+/* In expressions the unary minus operator handles the sign. */
+literal:
     NUMBER {
       $$ = new Value((int)$1);
       @$ = @1;
@@ -660,7 +667,7 @@ expression:
       $$ = new StarExpr($1);
       $$->set_name(token_name(sql_string, &@$));
     }
-    | value {
+    | literal {
       $$ = new ValueExpr(*$1);
       $$->set_name(token_name(sql_string, &@$));
       delete $1;
