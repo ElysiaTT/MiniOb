@@ -45,6 +45,35 @@ def create_test_cases() -> TestCase:
       5
   ''')
 
+  scalar_group = subquery_test.add_execution_group('compare two scalar subqueries', [init_group])
+  scalar_group.add_block_sql_instruction('''
+      SELECT id FROM csq_outer WHERE (SELECT avg(csq_inner.score) FROM csq_inner) <> (SELECT avg(csq_tags.enabled) FROM csq_tags) ORDER BY id;
+      id
+      1
+      2
+      3
+      4
+      5
+  ''')
+  scalar_group.add_block_sql_instruction('''
+      SELECT id FROM csq_outer WHERE (SELECT avg(score) FROM csq_inner) <> (SELECT avg(score) FROM csq_inner);
+      id
+  ''')
+  scalar_group.add_block_sql_instruction('''
+      SELECT id FROM csq_outer WHERE (SELECT min(score) FROM csq_inner WHERE owner_id = csq_outer.id) < (SELECT max(score) FROM csq_inner WHERE owner_id = csq_outer.id) ORDER BY id;
+      id
+      1
+      2
+      3
+  ''')
+  scalar_group.add_block_sql_instruction('''
+      SELECT id FROM csq_outer WHERE (SELECT score FROM csq_inner WHERE owner_id = 99) <> (SELECT max(enabled) FROM csq_tags);
+      id
+  ''')
+  scalar_group.add_sql_instruction(
+      'SELECT id FROM csq_outer WHERE (SELECT score FROM csq_inner) = (SELECT max(enabled) FROM csq_tags);',
+      expected=ResultString.FAILURE)
+
   correlated_group = subquery_test.add_execution_group('correlated subqueries', [init_group])
   correlated_group.add_block_sql_instruction('''
       SELECT id FROM csq_outer WHERE score IN (SELECT score FROM csq_inner WHERE csq_inner.owner_id = csq_outer.id) ORDER BY id;

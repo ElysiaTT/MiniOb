@@ -471,8 +471,7 @@ RC ComparisonExpr::get_value(const Tuple &tuple, Value &value) const
         (right_subquery != nullptr && !right_subquery->materialized())) {
       return RC::INTERNAL;
     }
-    if ((left_subquery != nullptr && right_subquery != nullptr) ||
-        (left_subquery != nullptr && left_subquery->values().size() > 1) ||
+    if ((left_subquery != nullptr && left_subquery->values().size() > 1) ||
         (right_subquery != nullptr && right_subquery->values().size() > 1)) {
       return RC::INVALID_ARGUMENT;
     }
